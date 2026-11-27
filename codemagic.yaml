@@ -1,0 +1,36 @@
+
+workflows:
+  baly-android:
+    name: Baly Driver Assistant APK
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+
+    scripts:
+      - name: Set Android SDK
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+      - name: Install Gradle 9.3.1
+        script: |
+          curl -fL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d "$HOME"
+          "$HOME/gradle-9.3.1/bin/gradle" --version
+
+      - name: Generate Debug Keystore
+        script: |
+          keytool -genkeypair -v \
+            -keystore app/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build APK
+        script: |
+          "$HOME/gradle-9.3.1/bin/gradle" --no-daemon :app:assembleDebug
+
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
